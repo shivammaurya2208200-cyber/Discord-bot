@@ -1,0 +1,14 @@
+[Unit]
+Description=NOTEHUB Discord Bot
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/notehub
+ExecStart=/usr/bin/node /opt/notehub/src/index.js
+EnvironmentFile=/opt/notehub/.env
+Restart=always
+RestartSec=10
+User=notehub
+
+[Install]
+WantedBy=multi-user.target

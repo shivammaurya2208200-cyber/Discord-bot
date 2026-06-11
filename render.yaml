@@ -1,0 +1,32 @@
+services:
+  - type: worker
+    name: notehub-discord-bot
+    runtime: docker
+    plan: starter
+    autoDeploy: true
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        sync: false
+      # Use either GOOGLE_CREDENTIALS_JSON for cloud deploys, or the OAuth values below.
+      # If using GOOGLE_CREDENTIALS_JSON, paste the full contents of credentials.json
+      # into this secret environment variable.
+      - key: GOOGLE_CREDENTIALS_JSON
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false
+      - key: ADMIN_ROLE_IDS
+        sync: false
+      - key: ADMIN_USER_IDS
+        sync: false
+      - key: MAX_UPLOAD_BYTES
+        value: "0"
