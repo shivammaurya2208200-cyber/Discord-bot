@@ -1,209 +1,249 @@
-# NOTEHUB 24/7 Deployment
+# NOTEHUB GitHub + Render Deployment
 
-Your bot is online only while `node src/index.js` or `npm start` is running.
-Closing VS Code/files is fine, but closing the terminal, shutting your laptop,
-or losing internet will disconnect the bot.
+This is the clean deployment path:
 
-To keep NOTEHUB online after your side is closed, run it on an always-on server
-or cloud worker.
+1. Put the bot files in a **private GitHub repository**.
+2. Connect that repository to **Render**.
+3. Render runs the bot on its server, so your Mac and your internet do not
+   matter after deployment.
 
-## Best Option: Cloud Worker or VPS
+Important current Render note: Render's official Blueprint docs say the `free`
+plan is not available for background workers. Discord bots need a background
+worker because they run continuously and do not expose a normal website port.
+GitHub can be free; the always-running Render worker may require billing.
 
-Use this when you want the bot to stay online even after your laptop is closed.
+## What Not To Upload
 
-1. Push this project to a private GitHub repository.
-2. Create a worker/service on your host using this repo.
-3. Set the start command to:
+Never upload these to GitHub:
 
-   ```bash
-   npm start
-   ```
+```text
+.env
+credentials.json
+node_modules/
+```
 
-4. Add these environment variables in the host dashboard:
+This project's `.gitignore` already blocks them.
 
-   ```text
-   DISCORD_TOKEN=...
-   DISCORD_CLIENT_ID=...
-   DISCORD_GUILD_ID=...
-   GOOGLE_DRIVE_FOLDER_ID=...
-   ADMIN_ROLE_IDS=...
-   ADMIN_USER_IDS=...
-   MAX_UPLOAD_BYTES=0
-   ```
+## Part 1: Create a Private GitHub Repository
 
-5. Add Google credentials using one of these methods:
-
-   Option A, OAuth for personal Gmail:
+1. Open GitHub:
 
    ```text
-   GOOGLE_CLIENT_ID=...
-   GOOGLE_CLIENT_SECRET=...
-   GOOGLE_REFRESH_TOKEN=...
+   https://github.com
    ```
 
-   Option B, service account JSON:
+2. Sign in.
+3. Click the **+** button in the top-right.
+4. Click **New repository**.
+5. Repository name:
 
    ```text
-   GOOGLE_CREDENTIALS_JSON={...full credentials.json contents...}
+   notehub-discord-bot
    ```
 
-6. Deploy the service. The bot should show online in Discord after the worker
-   starts successfully.
-
-## Render
-
-This repo includes `render.yaml`, so Render can create a worker from the repo.
-Use a worker/background service, not a web service, because Discord bots do not
-need an HTTP port.
-
-Important: do not upload `.env` or `credentials.json` publicly. Add secrets in
-the Render dashboard.
-
-### Render Step-by-Step
-
-This is the easiest path if you do not want to manage a VPS.
-
-Before starting, you need:
-
-- A GitHub account.
-- A Render account at `https://render.com`.
-- This project pushed to a private GitHub repository.
-- Your values from `.env`.
-
-#### 1. Put the project on GitHub
-
-1. Create a new GitHub repository.
-2. Make it **Private**.
-3. Upload or push this project to that repository.
-4. Do not upload these files:
+6. Select **Private**.
+7. Do **not** add README, `.gitignore`, or license on GitHub.
+8. Click **Create repository**.
+9. Copy the repository URL. It will look like:
 
    ```text
-   .env
-   credentials.json
-   node_modules/
+   https://github.com/YOUR_USERNAME/notehub-discord-bot.git
    ```
 
-This project already has `.gitignore` entries for those files.
+## Part 2: Push This Project To GitHub
 
-#### 2. Create the worker/service on Render
+Open Terminal on your Mac and paste this whole block:
 
-This is the confusing step. It means: tell Render to run your bot code on
-Render's computer instead of your laptop.
+```bash
+cd "/Users/shivammaurya/Desktop/Discord project"
 
-Use the Blueprint method:
+git init
+git branch -M main
 
-1. Open the Render dashboard.
-2. Click **New**.
-3. Click **Blueprint**.
-4. Connect your GitHub account if Render asks.
-5. Select the private repository that contains this project.
-6. Keep the branch as `main` unless your code is on a different branch.
-7. Keep the Blueprint file path as:
+git add .
+git commit -m "Deploy NOTEHUB Discord bot"
+
+printf "\nPaste your GitHub repo URL, then press Enter:\n"
+read REPO_URL
+
+git remote remove origin 2>/dev/null
+git remote add origin "$REPO_URL"
+
+git push -u origin main
+```
+
+If GitHub asks you to sign in, sign in through the browser or paste your GitHub
+token if you use token authentication.
+
+After this, refresh your GitHub repo page. You should see files like:
+
+```text
+package.json
+render.yaml
+Dockerfile
+src/
+data/
+README.md
+```
+
+You should **not** see:
+
+```text
+.env
+credentials.json
+node_modules/
+```
+
+## Part 3: Create The Render Worker
+
+Use Render's Blueprint method because this project already has `render.yaml`.
+
+1. Open Render:
+
+   ```text
+   https://dashboard.render.com
+   ```
+
+2. Sign in or create an account.
+3. Click **New**.
+4. Click **Blueprint**.
+5. Connect GitHub if Render asks.
+6. Select your private repo:
+
+   ```text
+   notehub-discord-bot
+   ```
+
+7. Keep the branch as:
+
+   ```text
+   main
+   ```
+
+8. Keep the Blueprint file path as:
 
    ```text
    render.yaml
    ```
 
-8. Click **Apply** or **Deploy Blueprint**.
+9. Click **Apply** or **Deploy Blueprint**.
 
-Render will read `render.yaml` and create a background worker named
-`notehub-discord-bot`. That worker is the always-running service.
-
-#### 3. Add the environment variables
-
-After the worker is created:
-
-1. Open the `notehub-discord-bot` service in Render.
-2. Go to **Environment**.
-3. Add these variables one by one:
-
-   ```text
-   DISCORD_TOKEN
-   DISCORD_CLIENT_ID
-   DISCORD_GUILD_ID
-   GOOGLE_DRIVE_FOLDER_ID
-   ADMIN_ROLE_IDS
-   ADMIN_USER_IDS
-   MAX_UPLOAD_BYTES
-   ```
-
-Use the same values that are currently in your local `.env` file.
-
-For `MAX_UPLOAD_BYTES`, you can use:
+Render will create a background worker named:
 
 ```text
-0
+notehub-discord-bot
 ```
 
-#### 4. Add Google Drive login
+That worker is the cloud process that runs your bot.
 
-Choose only one of these.
+## Part 4: Add Render Environment Variables
 
-For a personal Gmail account, use OAuth:
+Open the `notehub-discord-bot` service in Render.
+
+1. Go to **Environment**.
+2. Add these one by one.
+
+Use values from your local `.env`.
 
 ```text
+DISCORD_TOKEN
+DISCORD_CLIENT_ID
+DISCORD_GUILD_ID
+GOOGLE_DRIVE_FOLDER_ID
 GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
 GOOGLE_REFRESH_TOKEN
+ADMIN_ROLE_IDS
+ADMIN_USER_IDS
+MAX_UPLOAD_BYTES
 ```
 
-For a service account, use:
+For this project right now, the non-secret values are:
 
 ```text
-GOOGLE_CREDENTIALS_JSON
+DISCORD_CLIENT_ID=1512907828669448302
+DISCORD_GUILD_ID=1418820428431884361
+GOOGLE_DRIVE_FOLDER_ID=1Ycr-Y7qGazghWsxa11PKW_oMtB9YWXDO
+ADMIN_ROLE_IDS=123456789012345678,234567890123456789
+ADMIN_USER_IDS=1212238909367390209,1369885606259200101
+MAX_UPLOAD_BYTES=0
 ```
 
-The value of `GOOGLE_CREDENTIALS_JSON` should be the full contents of your
-`credentials.json` file pasted as one secret value in Render.
+Copy the secret values from your Mac with these Terminal commands:
 
-Do not add `GOOGLE_CREDENTIALS_PATH` on Render unless you are also uploading a
-credentials file into the deployed container. For Render, `GOOGLE_CREDENTIALS_JSON`
-is usually simpler.
+```bash
+cd "/Users/shivammaurya/Desktop/Discord project"
+grep '^DISCORD_TOKEN=' .env | cut -d= -f2- | pbcopy
+```
 
-#### 5. Deploy and check logs
+Paste into Render as `DISCORD_TOKEN`.
 
-1. In Render, open the `notehub-discord-bot` worker.
+```bash
+cd "/Users/shivammaurya/Desktop/Discord project"
+grep '^GOOGLE_CLIENT_ID=' .env | cut -d= -f2- | pbcopy
+```
+
+Paste into Render as `GOOGLE_CLIENT_ID`.
+
+```bash
+cd "/Users/shivammaurya/Desktop/Discord project"
+grep '^GOOGLE_CLIENT_SECRET=' .env | cut -d= -f2- | pbcopy
+```
+
+Paste into Render as `GOOGLE_CLIENT_SECRET`.
+
+```bash
+cd "/Users/shivammaurya/Desktop/Discord project"
+grep '^GOOGLE_REFRESH_TOKEN=' .env | cut -d= -f2- | pbcopy
+```
+
+Paste into Render as `GOOGLE_REFRESH_TOKEN`.
+
+Do not paste secrets into public chats, GitHub files, README files, or Discord.
+
+## Part 5: Deploy
+
+After all environment variables are saved:
+
+1. Open the `notehub-discord-bot` service in Render.
 2. Click **Manual Deploy**.
-3. Choose **Deploy latest commit**.
+3. Click **Deploy latest commit**.
 4. Open **Logs**.
-5. Wait until the bot starts without errors.
+5. Wait for the bot to start.
 6. Open Discord and check whether the bot is online.
 
-If the logs say a variable is missing, add that variable in Render's
-Environment tab and deploy again.
+If it fails, read the first error in Render logs.
 
-If the logs show a Google Drive permission error, share your Drive folder with
-the service account email, or check the OAuth credentials.
+Common fixes:
 
-If the logs show a Discord login error, regenerate or re-copy
-`DISCORD_TOKEN` from the Discord Developer Portal.
+- `Missing required environment variables`: add the missing variable in Render.
+- `DISCORD_TOKEN` login error: copy the token again from `.env` or reset it in
+  the Discord Developer Portal.
+- Google OAuth/token error: copy `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+  `GOOGLE_REFRESH_TOKEN` again.
+- Google Drive permission error: check that `GOOGLE_DRIVE_FOLDER_ID` is correct
+  and the OAuth account has access to that folder.
 
-## PM2 on Your Computer or VPS
+## Part 6: Future Updates
 
-PM2 restarts the bot if it crashes. It also restarts it after a server reboot
-when `pm2 startup` is configured.
-
-```bash
-npm install
-npm install -g pm2
-npm run pm2:start
-pm2 save
-pm2 startup
-```
-
-After `pm2 startup`, PM2 prints one extra command. Run that command once.
-
-PM2 on your laptop does not make the bot online forever. If the laptop sleeps,
-shuts down, or loses internet, the bot goes offline. PM2 is best on a VPS or an
-always-on computer.
-
-## Local Quick Start
-
-Use this only for testing:
+After you edit files on your Mac, push updates with:
 
 ```bash
-npm install
-npm start
+cd "/Users/shivammaurya/Desktop/Discord project"
+git add .
+git commit -m "Update NOTEHUB bot"
+git push
 ```
 
-When this command stops, the bot goes offline.
+Render is configured to auto-deploy from GitHub commits. If auto-deploy is off,
+open Render and click:
+
+```text
+Manual Deploy -> Deploy latest commit
+```
+
+## Why This Keeps The Bot Online
+
+Your Mac only uploads code to GitHub. Render pulls the code from GitHub and runs
+the bot on Render's server. After Render is running it, your Mac can be closed,
+offline, or deleted from the process.
