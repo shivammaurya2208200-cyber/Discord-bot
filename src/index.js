@@ -1,4 +1,5 @@
 import fs from 'fs';
+import http from 'http';
 import {
   ChannelType,
   Client,
@@ -957,6 +958,15 @@ client.on('messageCreate', async (message) => {
   } catch (error) {
     console.error('Error handling message command:', error);
   }
+});
+
+// ── HTTP Server for Render Health Checks ───────────────────────
+const port = process.env.PORT || 3000;
+http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('NOTEHUB Discord Bot is online!');
+}).listen(port, () => {
+  console.log(`[web] Web server listening on port ${port} to satisfy Render health check.`);
 });
 
 await client.login(config.discordToken);
