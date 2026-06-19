@@ -41,25 +41,35 @@ async function getAccessToken() {
   _tokenFetchPromise = (async () => {
     try {
       const hasOAuth = !!(config.googleClientId && config.googleClientSecret && config.googleRefreshToken);
+      const hasServiceAccount = !!(config.googleCredentials || config.googleCredentialsPath);
       if (hasOAuth) {
-        const res = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            client_id: config.googleClientId,
-            client_secret: config.googleClientSecret,
-            refresh_token: config.googleRefreshToken,
-            grant_type: 'refresh_token'
-          })
-        });
-        if (!res.ok) {
-          throw new Error(`Failed to refresh Google OAuth token (${res.status}): ${await res.text()}`);
+        try {
+          const res = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_id: config.googleClientId,
+              client_secret: config.googleClientSecret,
+              refresh_token: config.googleRefreshToken,
+              grant_type: 'refresh_token'
+            })
+          });
+          if (!res.ok) {
+            throw new Error(`Failed to refresh Google OAuth token (${res.status}): ${await res.text()}`);
+          }
+          const data = await res.json();
+          _cachedToken = data.access_token;
+          // expires_in is typically 3600s; cache for 55 minutes to be safe
+          _tokenExpiresAt = Date.now() + (data.expires_in ?? 3600) * 1000;
+          return _cachedToken;
+        } catch (error) {
+          _cachedToken = null;
+          _tokenExpiresAt = 0;
+          if (!hasServiceAccount) {
+            throw error;
+          }
+          console.warn('[drive] OAuth refresh failed; falling back to service account credentials:', error.message);
         }
-        const data = await res.json();
-        _cachedToken = data.access_token;
-        // expires_in is typically 3600s; cache for 55 minutes to be safe
-        _tokenExpiresAt = Date.now() + (data.expires_in ?? 3600) * 1000;
-        return _cachedToken;
       }
 
       // Fallback: Service Account (googleapis library manages its own token cache)

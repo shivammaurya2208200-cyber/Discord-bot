@@ -2,9 +2,9 @@ import {
   SlashCommandBuilder
 } from 'discord.js';
 
-export const commandBuilders = [
-  new SlashCommandBuilder()
-    .setName('find')
+function findCommand(name) {
+  return new SlashCommandBuilder()
+    .setName(name)
     .setDescription('Find notes, question banks, or solved papers by subject and unit.')
     .addStringOption((option) =>
       option.setName('subject')
@@ -30,7 +30,12 @@ export const commandBuilders = [
           { name: 'Question Bank', value: 'question-bank' },
           { name: 'Solved Question Bank', value: 'solved-question-bank' },
           { name: 'IMPs', value: 'imps' }
-        )),
+        ));
+}
+
+export const commandBuilders = [
+  findCommand('find'),
+  findCommand('giveme'),
 
   new SlashCommandBuilder()
     .setName('upload')
@@ -143,7 +148,7 @@ export const commandBuilders = [
 
   new SlashCommandBuilder()
     .setName('makeadmin')
-    .setDescription('Admin: allow a user to manage NOTEHUB material.')
+    .setDescription('Admin: allow a user to manage Spider notes material.')
     .addUserOption((option) =>
       option.setName('user')
         .setDescription('User who should be able to upload, delete, sync, and manage material')
@@ -151,7 +156,7 @@ export const commandBuilders = [
 
   new SlashCommandBuilder()
     .setName('restart')
-    .setDescription('Admin: restart NOTEHUB. Requires PM2, systemd, Docker, or host auto-restart.'),
+    .setDescription('Admin: restart Spider notes. Requires PM2, systemd, Docker, or host auto-restart.'),
 
   new SlashCommandBuilder()
     .setName('subjects')

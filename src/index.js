@@ -89,6 +89,29 @@ function alternativeLines(materials) {
   }).join('\n');
 }
 
+function materialUrl(material) {
+  if (material.externalUrl) return material.externalUrl;
+  if (material.driveLink) return material.driveLink;
+  if (material.driveFileId) {
+    return `https://drive.google.com/file/d/${material.driveFileId}/view?usp=sharing`;
+  }
+  return '';
+}
+
+function materialResultLine(material, { includeId = true } = {}) {
+  const sem = material.semester ? ` • Sem ${material.semester}` : '';
+  const fileName = material.fileName ? ` • ${material.fileName}` : '';
+  const url = materialUrl(material);
+  const open = url ? ` • [open](${url})` : '';
+  const id = includeId ? ` \`${material.id}\`` : '';
+  const hasStoredFile = material.driveFileId || material.localPath || material.externalUrl || url;
+  const label = hasStoredFile
+    ? `📄 ${material.materialType}`
+    : `📄 ${material.materialType} *(unavailable)*`;
+
+  return `　　└ ${label}${sem}${fileName}${open}${id}`;
+}
+
 function noResultsEmbed(filters, alternatives = []) {
   const exact = filtersText(filters) || 'your request';
   const description = alternatives.length > 0
@@ -140,7 +163,7 @@ async function notifyAdminsMissingMaterial(filters, requester) {
   ].join(' ');
 
   const message = [
-    '📭 **NOTEHUB missing material request**',
+    '📭 **Spider notes missing material request**',
     `Student requested: ${exact}`,
     `Requested by: ${requesterText}`,
     '',
@@ -253,10 +276,7 @@ async function handleFind(interaction) {
     for (const [unitLabel, items] of Object.entries(units)) {
       lines.push(`　📂 *${unitLabel}*`);
       for (const m of items) {
-        const sem = m.semester ? ` • Sem ${m.semester}` : '';
-        const hasFile = m.driveFileId || m.localPath || m.externalUrl;
-        const label = hasFile ? `📄 ${m.materialType}` : `📄 ${m.materialType} *(unavailable)*`;
-        lines.push(`　　└ ${label}${sem} \`${m.id}\``);
+        lines.push(materialResultLine(m));
       }
     }
   }
@@ -430,7 +450,7 @@ async function handleMakeAdmin(interaction) {
   addAdminUser(user.id);
 
   await interaction.reply({
-    content: `✅ **${user.tag || user.username}** can now upload, delete, sync Drive, add aliases, and make other NOTEHUB admins.`,
+    content: `✅ **${user.tag || user.username}** can now upload, delete, sync Drive, add aliases, and make other Spider notes admins.`,
     flags: MessageFlags.Ephemeral
   });
 }
@@ -441,7 +461,7 @@ async function handleRestart(interaction) {
   }
 
   await interaction.reply({
-    content: '♻️ Restarting NOTEHUB now. I will come back online if a process manager is running me.',
+    content: '♻️ Restarting Spider notes now. I will come back online if a process manager is running me.',
     flags: MessageFlags.Ephemeral
   });
 
@@ -636,7 +656,7 @@ async function ensureNotehubChannel(guild) {
     await ch.send({
       embeds: [
         new EmbedBuilder()
-          .setTitle('📚 Welcome to NOTEHUB Search!')
+          .setTitle('📚 Welcome to Spider notes Search!')
           .setDescription(
             'This is your **private study material finder**.\n\n' +
             '💡 **How to use:**\n' +
@@ -649,7 +669,7 @@ async function ensureNotehubChannel(guild) {
             '⚡ *Or use `/find` for quick slash-command search — also 100% private.*'
           )
           .setColor(0x5865f2)
-          .setFooter({ text: 'NOTEHUB • Your results go to your DMs only' })
+          .setFooter({ text: 'Spider notes • Your results go to your DMs only' })
       ]
     });
 
@@ -717,6 +737,7 @@ client.on('interactionCreate', async (interaction) => {
 
     const handlers = {
       find: handleFind,
+      giveme: handleFind,
       upload: handleUpload,
       addlink: handleAddLink,
       remove: handleDelete,
@@ -764,7 +785,7 @@ async function handleSearchQuery(content, author, replyTarget = null) {
 
     if (!subject) {
       const embed = new EmbedBuilder()
-        .setTitle('👋 NOTEHUB — How to Search')
+        .setTitle('👋 Spider notes — How to Search')
         .setDescription(
           'Just type naturally and I\'ll find your material!\n\n' +
           '**Examples:**\n' +
@@ -804,10 +825,7 @@ async function handleSearchQuery(content, author, replyTarget = null) {
       for (const [unitLabel, items] of Object.entries(units)) {
         lines.push(`　📂 *${unitLabel}*`);
         for (const m of items) {
-          const sem = m.semester ? ` • Sem ${m.semester}` : '';
-          const hasFile = m.driveFileId || m.localPath || m.externalUrl;
-          const label = hasFile ? `📄 ${m.materialType}` : `📄 ${m.materialType} *(unavailable)*`;
-          lines.push(`　　└ ${label}${sem}`);
+          lines.push(materialResultLine(m, { includeId: false }));
         }
       }
       lines.push('');
@@ -906,7 +924,7 @@ client.on('messageCreate', async (message) => {
 
       const attachment = message.attachments.first();
       if (!attachment) {
-        await message.reply('Please attach a file to upload! E.g. attach a PDF and type `@NOTEHUB upload Chemistry unit 2 Notes`');
+        await message.reply('Please attach a file to upload! E.g. attach a PDF and type `@Spider notes upload Chemistry unit 2 Notes`');
         return;
       }
 
@@ -949,7 +967,7 @@ client.on('messageCreate', async (message) => {
       await message.reply(resultPayload);
     } else {
       const embed = new EmbedBuilder()
-        .setTitle('👋 NOTEHUB')
+        .setTitle('👋 Spider notes')
         .setDescription('Type your subject or question to search for study materials.\n\nExample: `P&S unit 3 question bank`')
         .setColor(0x5865f2);
       await message.reply({ embeds: [embed] });
@@ -964,7 +982,7 @@ client.on('messageCreate', async (message) => {
 const port = process.env.PORT || 3000;
 http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('NOTEHUB Discord Bot is online!');
+  res.end('Spider notes Discord Bot is online!');
 }).listen(port, () => {
   console.log(`[web] Web server listening on port ${port} to satisfy Render health check.`);
 });

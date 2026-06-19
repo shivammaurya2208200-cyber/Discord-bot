@@ -13,7 +13,9 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 
 function isGoogleDriveConfigured() {
   const hasOAuth = !!(config.googleClientId && config.googleClientSecret && config.googleRefreshToken);
-  const hasServiceAccount = config.googleCredentialsPath && fs.existsSync(config.googleCredentialsPath);
+  const hasServiceAccountJson = !!config.googleCredentials;
+  const hasServiceAccountFile = !!(config.googleCredentialsPath && fs.existsSync(config.googleCredentialsPath));
+  const hasServiceAccount = hasServiceAccountJson || hasServiceAccountFile;
 
   if (!hasOAuth && !hasServiceAccount) {
     console.warn('[storage] Neither Google OAuth credentials nor service account credentials file found.');

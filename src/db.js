@@ -56,6 +56,7 @@ export function addMaterial(record) {
     materialType: normalizeMaterialType(record.materialType),
     driveFileId: record.driveFileId || null,
     driveLink: record.driveLink || null,
+    localPath: record.localPath || null,
     externalUrl: record.externalUrl || null,
     fileName: record.fileName || null,
     contentType: record.contentType || null,
